@@ -146,8 +146,33 @@ def test_post_action_bot_turn(client):
     assert after_action_res.status_code == 200
     data_after = json.loads(after_action_res.data)
 
-    # Check if game state progressed, e.g., turn changed or actions list grew
-    assert len(data_after["action_records"]) > len(data_before["action_records"])
+    if data_before["current_color"] in data_before["bot_colors"]:
+        # Bot's turn: an empty body makes the bot play.
+        assert len(data_after["action_records"]) > len(
+            data_before["action_records"]
+        )
+    else:
+        # Human's turn: an empty (stale bot) request must not play for them.
+        assert data_after["action_records"] == data_before["action_records"]
+        assert data_after["current_color"] == data_before["current_color"]
+
+
+def test_empty_action_never_plays_for_human(client):
+    """A stale empty request on the human's turn leaves the game unchanged."""
+    post_response = client.post("/api/games", json={"players": ["R", "HUMAN"]})
+    game_id = json.loads(post_response.data)["game_id"]
+
+    # Let the bot play until it is the human's turn.
+    data = json.loads(client.get(f"/api/games/{game_id}/states/latest").data)
+    for _ in range(10):
+        if data["current_color"] not in data["bot_colors"]:
+            break
+        data = json.loads(client.post(f"/api/games/{game_id}/actions", json={}).data)
+    assert data["current_color"] not in data["bot_colors"]
+
+    after = json.loads(client.post(f"/api/games/{game_id}/actions", json={}).data)
+    assert after["action_records"] == data["action_records"]
+    assert after["current_color"] == data["current_color"]
 
 
 def test_repeated_bot_actions_advance_latest_state(client):
