@@ -179,6 +179,13 @@ export default function Tile({
         backgroundImage: `url("${resourceTile}")`,
         backgroundSize: "contain",
       }}
+      title={
+        tile.type === "RESOURCE_TILE"
+          ? `${tile.resource} (${tile.number})`
+          : tile.type === "DESERT"
+            ? "DESERT"
+            : undefined
+      }
       onClick={onClick}
     >
       {contents}

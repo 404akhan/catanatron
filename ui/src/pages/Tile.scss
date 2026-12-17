@@ -11,12 +11,20 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50% !important;
+  background: #f6ecd2 !important;
+  color: #2b2118 !important;
+  border: 2px solid #c9b58a;
+  font-weight: 400;
   .pips {
     font-size: calc(var(--base-font-size) * 60%);
+    letter-spacing: -1px;
   }
 
   &.number-token-red {
-    color: #ff5555;
+    color: #c62828 !important;
   }
 
   &.flashing {
