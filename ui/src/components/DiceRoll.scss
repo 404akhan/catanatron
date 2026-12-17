@@ -1,0 +1,89 @@
+@use "../variables.scss";
+
+.dice-roll {
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  z-index: 1250; // above MUI drawers (1200)
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 8px;
+  border-radius: 10px;
+  background: rgba(21, 19, 19, 0.85);
+  border: 2px solid #444;
+  pointer-events: none;
+
+  &.RED { border-color: variables.$red; }
+  &.BLUE { border-color: variables.$blue; }
+  &.ORANGE { border-color: variables.$orange; }
+  &.WHITE { border-color: variables.$white; }
+
+  .dice {
+    display: flex;
+    gap: 8px;
+  }
+
+  .die {
+    width: 44px;
+    height: 44px;
+    padding: 5px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    background: #fbf7ee;
+    box-shadow:
+      inset 0 -3px 0 rgba(0, 0, 0, 0.18),
+      0 2px 4px rgba(0, 0, 0, 0.5);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    place-items: center;
+
+    &.rolling {
+      animation: die-tumble 0.35s linear infinite;
+    }
+    &.rolling:nth-child(2) {
+      animation-direction: reverse;
+    }
+  }
+
+  .pip {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    &.on {
+      background: #222;
+    }
+  }
+
+  .dice-label {
+    color: #eee;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    &.hidden {
+      visibility: hidden;
+    }
+    strong {
+      font-size: 1rem;
+      &.hot {
+        color: #ff5252;
+      }
+    }
+  }
+}
+
+// Large screens keep the 280px right drawer open: sit just left of it.
+@media (min-width: variables.$lg-breakpoint) {
+  .dice-roll {
+    right: 296px;
+  }
+}
+
+@keyframes die-tumble {
+  0% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(90deg) translateY(-6px); }
+  50% { transform: rotate(180deg) translateY(0); }
+  75% { transform: rotate(270deg) translateY(-6px); }
+  100% { transform: rotate(360deg) translateY(0); }
+}

@@ -21,6 +21,7 @@ import {
 import { dispatchSnackbar } from "../components/Snackbar";
 import { getHumanColor } from "../utils/stateUtils";
 import AnalysisBox from "../components/AnalysisBox";
+import DiceRoll from "../components/DiceRoll";
 import { Divider } from "@mui/material";
 
 const ROBOT_THINKING_TIME = 300;
@@ -96,6 +97,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     <main>
       <h1 className="logo">Catanatron</h1>
       <ZoomableBoard replayMode={replayMode} />
+      <DiceRoll gameState={state.gameState} />
       <ActionsToolbar isBotThinking={isBotThinking} replayMode={replayMode} />
       <LeftDrawer />
       <RightDrawer>
