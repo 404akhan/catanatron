@@ -37,6 +37,28 @@ type CreateGameOptions = {
 };
 
 /** The players this server can seat. Replaces a hardcoded list in the UI. */
+export type GameSummary = {
+  game_id: string;
+  created_at: string | null;
+  num_turns: number;
+  vps_to_win: number;
+  players: { color: Color; key: string; victory_points: number }[];
+  winning_color: Color | null;
+  is_current: boolean;
+};
+
+/** Point the "current" alias at a stored game. */
+export async function pinCurrentGame(gameId: string) {
+  await axios.put(API_URL + "/api/games/current", { game_id: gameId });
+  pinnedCurrentGameId = null;
+}
+
+/** Every saved game, newest first. */
+export async function listGames(): Promise<GameSummary[]> {
+  const response = await axios.get<GameSummary[]>(API_URL + "/api/games");
+  return response.data;
+}
+
 export async function getPlayers(): Promise<PlayerEntry[]> {
   const response = await axios.get<PlayerEntry[]>(API_URL + "/api/players");
   return response.data;
@@ -56,7 +78,24 @@ export async function createGame({
     discard_limit: discardLimit,
     friendly_robber: friendlyRobber,
   });
+  // A fresh game becomes "current": forget the game an earlier page pinned.
+  pinnedCurrentGameId = null;
   return response.data.game_id;
+}
+
+/**
+ * "current" is a server alias for the most recently started game. A page that
+ * opened /games/current pins whichever game it first loaded, so a game started
+ * elsewhere (another tab, a script) cannot swap the board out from under a
+ * player mid-game. Reloading the page re-resolves the alias.
+ */
+const CURRENT_GAME = "current";
+let pinnedCurrentGameId: string | null = null;
+
+function resolveGameId(gameId: string) {
+  return gameId === CURRENT_GAME && pinnedCurrentGameId
+    ? pinnedCurrentGameId
+    : gameId;
 }
 
 /**
@@ -81,16 +120,19 @@ export async function getState(
   stateIndex: StateIndex = "latest"
 ): Promise<GameState> {
   const response = await axios.get(
-    `${API_URL}/api/games/${gameId}/states/${stateIndex}`,
+    `${API_URL}/api/games/${resolveGameId(gameId)}/states/${stateIndex}`,
     { params: viewParams() }
   );
+  if (gameId === CURRENT_GAME && !pinnedCurrentGameId) {
+    pinnedCurrentGameId = response.data.game.id;
+  }
   return response.data;
 }
 
 /** action=undefined means bot action */
 export async function postAction(gameId: string, action?: GameAction) {
   const response = await axios.post<GameState>(
-    `${API_URL}/api/games/${gameId}/actions`,
+    `${API_URL}/api/games/${resolveGameId(gameId)}/actions`,
     action,
     { params: viewParams() }
   );
@@ -120,7 +162,7 @@ export async function getMctsAnalysis(
     console.log("Getting MCTS analysis for:", {
       gameId,
       stateIndex,
-      url: `${API_URL}/api/games/${gameId}/states/${stateIndex}/mcts-analysis`,
+      url: `${API_URL}/api/games/${resolveGameId(gameId)}/states/${stateIndex}/mcts-analysis`,
     });
 
     if (!gameId) {
@@ -128,7 +170,7 @@ export async function getMctsAnalysis(
     }
 
     const response = await axios.get<MCTSSuccessBody | MCTSErrorBody>(
-      `${API_URL}/api/games/${gameId}/states/${stateIndex}/mcts-analysis`
+      `${API_URL}/api/games/${resolveGameId(gameId)}/states/${stateIndex}/mcts-analysis`
     );
 
     console.log("MCTS analysis response:", response.data);

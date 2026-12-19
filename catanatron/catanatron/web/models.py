@@ -21,6 +21,7 @@ anything written before this change.
 
 import json
 import os
+from datetime import datetime
 from contextlib import contextmanager
 
 from catanatron.game import Game
@@ -34,7 +35,15 @@ from catanatron.serialization import (
     state_to_json,
 )
 from catanatron.state_functions import get_state_index
-from sqlalchemy import Column, ForeignKey, Integer, MetaData, String, create_engine
+from sqlalchemy import (
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    create_engine,
+)
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import Session
 from flask_sqlalchemy import SQLAlchemy
@@ -85,7 +94,107 @@ class StoredAction(Base):
     payload = Column(String, nullable=False)
 
 
+class GameAlias(Base):
+    """A stable name for a game, e.g. ``current`` -> the most recently started.
+
+    Lets the UI link to ``/games/current`` instead of a uuid.
+    """
+
+    __tablename__ = "game_aliases"
+
+    name = Column(String(64), primary_key=True)
+    uuid = Column(String(64), ForeignKey("games.uuid"), nullable=False)
+
+
+CURRENT_GAME_ALIAS = "current"
+
+
+class GameCreated(Base):
+    """When a game was started, so games can be listed newest first."""
+
+    __tablename__ = "game_created"
+
+    uuid = Column(String(64), ForeignKey("games.uuid"), primary_key=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
 db = SQLAlchemy(metadata=metadata)
+
+
+def set_game_alias(name: str, game_id: str, session_param=None):
+    session = session_param or db.session
+    alias = session.get(GameAlias, name)
+    if alias is None:
+        session.add(GameAlias(name=name, uuid=game_id))
+    else:
+        alias.uuid = game_id
+    session.commit()
+
+
+def record_game_created(game_id: str, session_param=None):
+    session = session_param or db.session
+    if session.get(GameCreated, game_id) is None:
+        session.add(GameCreated(uuid=game_id, created_at=datetime.utcnow()))
+        session.commit()
+
+
+def list_games(session_param=None) -> list[dict]:
+    """Summaries of every stored game, newest first.
+
+    Games saved before ``game_created`` existed have no start time; they sort
+    after the dated ones.
+    """
+    session = session_param or db.session
+    current = session.get(GameAlias, CURRENT_GAME_ALIAS)
+    current_id = current.uuid if current is not None else None
+    rows = (
+        session.query(StoredGame, GameCreated.created_at)
+        .outerjoin(GameCreated, GameCreated.uuid == StoredGame.uuid)
+        .all()
+    )
+    summaries = []
+    for stored, created_at in rows:
+        document = json.loads(stored.head_state)
+        specs = json.loads(stored.player_specs)
+        vps_to_win = document["game"]["vps_to_win"]
+        players = []
+        for i, (color, spec) in enumerate(zip(document["colors"], specs)):
+            players.append(
+                {
+                    "color": color,
+                    "key": spec["key"],
+                    "victory_points": document["player_state"].get(
+                        f"P{i}_ACTUAL_VICTORY_POINTS", 0
+                    ),
+                }
+            )
+        winner = next(
+            (p["color"] for p in players if p["victory_points"] >= vps_to_win),
+            None,
+        )
+        summaries.append(
+            {
+                "game_id": stored.uuid,
+                "created_at": created_at.isoformat() + "Z" if created_at else None,
+                "num_turns": document["num_turns"],
+                "vps_to_win": vps_to_win,
+                "players": players,
+                "winning_color": winner,
+                "is_current": stored.uuid == current_id,
+            }
+        )
+    # Undated games keep storage order, which is insertion order; reversing it
+    # first makes them newest-first too (the sort is stable).
+    summaries.reverse()
+    summaries.sort(key=lambda g: g["created_at"] or "", reverse=True)
+    return summaries
+
+
+def resolve_game_id(game_id: str, session_param=None) -> str:
+    """Map an alias (like ``current``) to its game's uuid; uuids pass through."""
+    session = session_param or db.session
+    alias = session.get(GameAlias, game_id)
+    return alias.uuid if alias is not None else game_id
 
 
 @contextmanager
@@ -152,7 +261,7 @@ def get_game_state(game_id, state_index=None) -> Game | None:
     stream the game had at its base, so treat it as read-only.
     """
     session = db.session
-    stored = session.get(StoredGame, game_id)
+    stored = session.get(StoredGame, resolve_game_id(game_id, session))
     if stored is None:
         abort(404)
     if stored.schema_version != SCHEMA_VERSION:
@@ -177,7 +286,7 @@ def get_game_state(game_id, state_index=None) -> Game | None:
     log = (
         session.query(StoredAction)
         .filter(
-            StoredAction.uuid == game_id,
+            StoredAction.uuid == stored.uuid,
             StoredAction.index >= stored.base_index,
             StoredAction.index < target,
         )

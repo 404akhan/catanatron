@@ -21,9 +21,11 @@ def client(app):
 
 
 def test_create_game_get_game_and_run_action(client):
+    # Both seats are bots so the empty "bot, move" request below always
+    # advances the game (it never plays for a human seat).
     response = client.post(
         "/api/games",
-        data=json.dumps({"players": ["R", "HUMAN"]}),
+        data=json.dumps({"players": ["R", "R"]}),
         content_type="application/json",
     )
     response_json = response.get_json()

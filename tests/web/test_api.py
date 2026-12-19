@@ -540,3 +540,61 @@ def test_human_seat_is_not_a_bot_after_reload(client):
     with client.application.app_context():
         game = get_game_state(game_id)
         assert [p.is_bot for p in game.state.players].count(False) == 1
+
+
+def test_current_alias_follows_latest_game(client):
+    """/games/current resolves to the most recently created game."""
+    assert client.get("/api/games/current/states/latest").status_code in (404,)
+
+    first = json.loads(client.post("/api/games", json={"players": ["R", "R"]}).data)
+    second = json.loads(client.post("/api/games", json={"players": ["R", "R"]}).data)
+
+    current = json.loads(client.get("/api/games/current/states/latest").data)
+    assert current["game"]["id"] == second["game_id"] != first["game_id"]
+
+    # Actions through the alias play on the real game.
+    client.post("/api/games/current/actions", json={})
+    by_uuid = json.loads(
+        client.get(f"/api/games/{second['game_id']}/states/latest").data
+    )
+    assert len(by_uuid["action_records"]) == 1
+
+    # Earlier states replay through the alias too.
+    assert client.get("/api/games/current/states/0").status_code == 200
+
+
+def test_list_games_newest_first(client):
+    """GET /api/games lists stored games, newest first, with a summary."""
+    first = json.loads(client.post("/api/games", json={"players": ["R", "HUMAN"]}).data)
+    second = json.loads(client.post("/api/games", json={"players": ["R", "R"]}).data)
+
+    games = json.loads(client.get("/api/games").data)
+    ids = [g["game_id"] for g in games]
+    assert ids.index(second["game_id"]) < ids.index(first["game_id"])
+
+    summary = next(g for g in games if g["game_id"] == first["game_id"])
+    assert {p["key"] for p in summary["players"]} == {"R", "HUMAN"}
+    assert summary["vps_to_win"] == 10
+    assert summary["winning_color"] is None
+    assert summary["created_at"]
+
+
+def test_pin_game_as_current(client):
+    """PUT /games/current pins any stored game; the list marks it."""
+    first = json.loads(client.post("/api/games", json={"players": ["R", "R"]}).data)
+    second = json.loads(client.post("/api/games", json={"players": ["R", "R"]}).data)
+
+    res = client.put("/api/games/current", json={"game_id": first["game_id"]})
+    assert res.status_code == 200
+    current = json.loads(client.get("/api/games/current/states/latest").data)
+    assert current["game"]["id"] == first["game_id"]
+
+    flags = {
+        g["game_id"]: g["is_current"]
+        for g in json.loads(client.get("/api/games").data)
+    }
+    assert flags[first["game_id"]] is True
+    assert flags[second["game_id"]] is False
+
+    assert client.put("/api/games/current", json={"game_id": "nope"}).status_code == 404
+    assert client.put("/api/games/current", json={}).status_code == 400

@@ -4,7 +4,14 @@ import traceback
 
 from flask import Response, Blueprint, jsonify, abort, request
 
-from catanatron.web.models import upsert_game_state, get_game_state
+from catanatron.web.models import (
+    CURRENT_GAME_ALIAS,
+    get_game_state,
+    list_games,
+    record_game_created,
+    set_game_alias,
+    upsert_game_state,
+)
 from catanatron.serialization import action_from_json, web_view
 from catanatron.models.player import Color
 from catanatron.game import Game
@@ -68,7 +75,28 @@ def post_game_endpoint():
         catan_map=catan_map,
     )
     upsert_game_state(game)
+    record_game_created(game.id)
+    set_game_alias(CURRENT_GAME_ALIAS, game.id)
     return jsonify({"game_id": game.id})
+
+
+@bp.route("/games", methods=("GET",))
+def list_games_endpoint():
+    """Every stored game, newest first, with players, turn count and winner."""
+    return jsonify(list_games())
+
+
+@bp.route("/games/current", methods=("PUT",))
+def set_current_game_endpoint():
+    """Pin a stored game as "current": body ``{"game_id": "<uuid>"}``."""
+    body = request.get_json(silent=True) or {}
+    game_id = body.get("game_id")
+    if not isinstance(game_id, str) or game_id == CURRENT_GAME_ALIAS:
+        abort(400, description="'game_id' must be a stored game's id")
+    if get_game_state(game_id) is None:  # aborts 404 for unknown ids
+        abort(404)
+    set_game_alias(CURRENT_GAME_ALIAS, game_id)
+    return jsonify({"game_id": game_id})
 
 
 @bp.route("/games/<string:game_id>/states/<string:state_index>", methods=("GET",))

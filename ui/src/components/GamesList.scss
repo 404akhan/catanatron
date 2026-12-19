@@ -1,0 +1,98 @@
+@use "../variables.scss";
+
+.games-list {
+  flex-shrink: 0;
+  border-top: 1px solid rgb(0 0 0 / 80%);
+  font-size: 0.75rem;
+
+  .games-list-title {
+    padding: 8px variables.$sm-gutter 4px;
+    color: #9a9a9a;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 0.7rem;
+  }
+
+  .games-list-rows {
+    max-height: 30vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #454545 variables.$dark-gray;
+  }
+
+  .games-list-row {
+    display: flex;
+    align-items: center;
+    border-left: 3px solid transparent;
+
+    &:hover {
+      background: rgb(255 255 255 / 6%);
+    }
+    &.viewing {
+      background: rgb(255 255 255 / 9%);
+      border-left-color: #ddd;
+    }
+  }
+
+  .games-list-link {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 4px 6px variables.$sm-gutter;
+    color: #ddd;
+    text-decoration: none;
+  }
+
+  .pin-button {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin-right: 4px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #777;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: #eee;
+      background: rgb(255 255 255 / 10%);
+    }
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  .games-list-row.current {
+    .pin-button {
+      color: #f2c94c;
+    }
+    .when {
+      color: #f2c94c;
+    }
+  }
+
+  .matchup {
+    font-weight: 600;
+    .vs {
+      color: #888;
+      font-weight: 400;
+    }
+  }
+
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    color: #aaa;
+    margin-top: 2px;
+  }
+
+  .player {
+    &-RED { color: variables.$red; }
+    &-BLUE { color: variables.$blue; }
+    &-ORANGE { color: variables.$orange; }
+    &-WHITE { color: variables.$white; }
+  }
+}

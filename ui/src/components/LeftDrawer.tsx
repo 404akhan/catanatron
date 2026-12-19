@@ -8,6 +8,7 @@ import Button from "@mui/material/Button";
 
 import Hidden from "./Hidden";
 import PlayerStateBox from "./PlayerStateBox";
+import GamesList from "./GamesList";
 import { humanizeActionRecord } from "../utils/promptUtils";
 import { store } from "../store";
 import ACTIONS from "../actions";
@@ -77,6 +78,7 @@ function DrawerContent({ gameState }: { gameState: GameState }) {
             </div>
           ))}
       </div>
+      <GamesList gameState={gameState} />
     </>
   );
 }

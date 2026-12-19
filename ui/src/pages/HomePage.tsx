@@ -82,7 +82,9 @@ export default function HomePage() {
     }
 
     setLoading(true);
-    const gameId = await createGame({
+    // The server points the "current" alias at the game it just created, so
+    // the stable /games/current URL always opens the latest game.
+    await createGame({
       players,
       mapTemplate,
       vpsToWin,
@@ -90,7 +92,7 @@ export default function HomePage() {
       friendlyRobber,
     });
     setLoading(false);
-    navigate("/games/" + gameId);
+    navigate("/games/current");
   };
 
   return (

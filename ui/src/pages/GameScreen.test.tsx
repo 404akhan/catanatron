@@ -21,6 +21,7 @@ vi.mock("../utils/apiClient", () => ({
   postAction: vi.fn(),
   getMctsAnalysis: vi.fn(),
   setPerspective: vi.fn(),
+  listGames: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("../components/Snackbar", () => ({
   dispatchSnackbar: vi.fn(),
