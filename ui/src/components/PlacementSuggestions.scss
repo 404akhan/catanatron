@@ -38,27 +38,6 @@
     }
   }
 
-  .mini-board {
-    display: block;
-    width: 100%;
-    margin: 4px 0;
-    .num {
-      font-size: 4px;
-      font-weight: bold;
-      text-anchor: middle;
-      fill: #222;
-      &.hot {
-        fill: #c62828;
-      }
-    }
-    .pick {
-      font-size: 4.2px;
-      font-weight: bold;
-      text-anchor: middle;
-      fill: #fff;
-    }
-  }
-
   .resources {
     display: flex;
     gap: 4px;

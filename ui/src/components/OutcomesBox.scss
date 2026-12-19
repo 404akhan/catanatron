@@ -1,0 +1,95 @@
+@use "../variables.scss";
+
+.outcomes-box {
+  .red { color: variables.$red; }
+  .blue { color: variables.$blue; }
+  .white { color: variables.$white; }
+  .orange { color: variables.$orange; }
+
+  .outcomes-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    h3 {
+      margin: 0;
+      white-space: nowrap;
+    }
+    button {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+  }
+
+  .subtitle {
+    font-size: 0.8rem;
+    opacity: 0.7;
+    margin: 4px 0 variables.$sm-gutter;
+    .stale {
+      color: #ffb74d;
+    }
+  }
+
+  .error-message {
+    color: #ff8a80;
+    font-size: 0.85rem;
+    margin: 6px 0;
+  }
+
+  .win-rates {
+    margin-bottom: variables.$sm-gutter;
+    .win-rate {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 3px 0;
+      .who {
+        width: 50px;
+      }
+      .bar {
+        flex: 1;
+        height: 8px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        .fill {
+          display: block;
+          height: 100%;
+          background: currentColor;
+        }
+      }
+      .pct {
+        width: 36px;
+        text-align: right;
+      }
+    }
+  }
+
+  .outcome {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    padding: 6px;
+    margin-bottom: variables.$sm-gutter;
+
+    .outcome-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      .winner {
+        font-weight: bold;
+      }
+      .turns {
+        opacity: 0.7;
+      }
+    }
+
+    .scores {
+      font-size: 0.75rem;
+      .score {
+        margin: 1px 0;
+      }
+    }
+  }
+}

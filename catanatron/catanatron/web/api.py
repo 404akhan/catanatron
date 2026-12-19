@@ -12,7 +12,8 @@ from catanatron.web.models import (
     set_game_alias,
     upsert_game_state,
 )
-from catanatron.serialization import action_from_json, web_view
+from catanatron.serialization import action_from_json, state_to_json, web_view
+from catanatron import outcomes
 from catanatron.models.player import Color
 from catanatron.game import Game
 from catanatron.models.map import build_map
@@ -144,6 +145,37 @@ def post_action_endpoint(game_id):
         response=json.dumps(web_view(game, _perspective(game))),
         status=200,
         mimetype="application/json",
+    )
+
+
+@bp.route("/games/<string:game_id>/outcomes", methods=["GET"])
+def outcomes_endpoint(game_id):
+    """Play the current position out with bots on every seat.
+
+    Returns how often each color wins and three typical final positions,
+    split across winners by win share. Query: ``sims`` (5-100, default 30).
+    """
+    game = get_game_state(game_id)
+    if game is None:
+        abort(404, description="Resource not found")
+    if game.state.is_initial_build_phase:
+        abort(400, description="Outcomes need the initial settlements placed")
+    if game.winning_color() is not None:
+        abort(400, description="The game is already over")
+
+    sims = request.args.get("sims", default=30, type=int)
+    if not 5 <= sims <= 100:
+        abort(400, description="'sims' must be between 5 and 100")
+
+    results = outcomes.simulate(state_to_json(game), sims=sims)
+    return jsonify(
+        {
+            "state_index": len(game.state.action_records),
+            "start_turn": game.state.num_turns,
+            "sims": sims,
+            "win_rates": outcomes.win_rates(results),
+            "outcomes": outcomes.pick_typical(results, 3),
+        }
     )
 
 

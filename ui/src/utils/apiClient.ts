@@ -186,3 +186,43 @@ export async function getMctsAnalysis(
     throw error;
   }
 }
+
+/** One finished playout, as GET /api/games/<id>/outcomes returns it. */
+export type Outcome = {
+  winner: Color | null;
+  num_turns: number;
+  players: Record<
+    string,
+    {
+      vps: number;
+      settlements: number;
+      cities: number;
+      longest_road: number;
+      knights: number;
+    }
+  >;
+  /** [node_id, color, "SETTLEMENT" | "CITY"] */
+  buildings: [number, Color, "SETTLEMENT" | "CITY"][];
+  /** [node_a, node_b, color] */
+  roads: [number, number, Color][];
+  robber_coordinate: [number, number, number];
+};
+
+export type OutcomesBody = {
+  state_index: number;
+  start_turn: number;
+  sims: number;
+  /** Percent of playouts each color won; key "null" for turn-limit games. */
+  win_rates: Record<string, number>;
+  /** Three typical endings, split across winners by win share. */
+  outcomes: Outcome[];
+};
+
+/** Plays the current position out with bots on every seat. Takes seconds. */
+export async function getOutcomes(gameId: string, sims = 30) {
+  const response = await axios.get<OutcomesBody>(
+    `${API_URL}/api/games/${resolveGameId(gameId)}/outcomes`,
+    { params: { sims } }
+  );
+  return response.data;
+}
