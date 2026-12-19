@@ -22,6 +22,7 @@ import { dispatchSnackbar } from "../components/Snackbar";
 import { getHumanColor } from "../utils/stateUtils";
 import AnalysisBox from "../components/AnalysisBox";
 import DiceRoll from "../components/DiceRoll";
+import PlacementSuggestions from "../components/PlacementSuggestions";
 import { Divider } from "@mui/material";
 
 const ROBOT_THINKING_TIME = 300;
@@ -103,6 +104,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
       <RightDrawer>
         <AnalysisBox stateIndex={"latest"}/>
         <Divider />
+        <PlacementSuggestions gameState={state.gameState} />
       </RightDrawer>
     </main>
   );

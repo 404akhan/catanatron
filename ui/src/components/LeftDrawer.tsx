@@ -12,7 +12,11 @@ import GamesList from "./GamesList";
 import { humanizeActionRecord } from "../utils/promptUtils";
 import { store } from "../store";
 import ACTIONS from "../actions";
-import { getHumanColor, playerKey } from "../utils/stateUtils";
+import {
+  getHumanColor,
+  playerKey,
+  resourceProduction,
+} from "../utils/stateUtils";
 import { type GameState } from "../utils/api.types";
 import { isTabOrShift, type InteractionEvent } from "../utils/events";
 
@@ -55,6 +59,9 @@ function DrawerContent({ gameState }: { gameState: GameState }) {
           playerState={gameState.player_state}
           playerKey={key}
           color={color}
+          production={resourceProduction(gameState, color)}
+          discardLimit={gameState.game.discard_limit}
+          name={gameState.bot_colors.includes(color) ? "Bot" : "Me"}
         />
         <Divider />
       </React.Fragment>
