@@ -598,3 +598,35 @@ def test_pin_game_as_current(client):
 
     assert client.put("/api/games/current", json={"game_id": "nope"}).status_code == 404
     assert client.put("/api/games/current", json={}).status_code == 400
+
+
+def test_swap_bot_mid_game(client):
+    """PUT /games/<id>/players/<color> reseats a bot; the human seat is locked."""
+    created = json.loads(
+        client.post("/api/games", json={"players": ["HUMAN", "CATANATRON"]}).data
+    )
+    game_id = created["game_id"]
+    state = json.loads(client.get(f"/api/games/{game_id}/states/latest").data)
+    human = next(c for c in state["colors"] if c not in state["bot_colors"])
+    bot = state["bot_colors"][0]
+    assert state["player_keys"] == {human: "HUMAN", bot: "CATANATRON"}
+
+    res = client.put(f"/api/games/{game_id}/players/{bot}", json={"key": "AB"})
+    assert res.status_code == 200
+    assert json.loads(res.data)["player_keys"][bot] == "AB"
+    # Sticks across requests, and through the "current" alias too.
+    state = json.loads(client.get("/api/games/current/states/latest").data)
+    assert state["player_keys"][bot] == "AB"
+    assert state["state_index"] == 0  # the game itself is untouched
+
+    # The swapped-in bot plays the seat.
+    if state["current_color"] == bot:
+        after = json.loads(client.post(f"/api/games/{game_id}/actions").data)
+        assert after["state_index"] > 0
+
+    assert client.put(f"/api/games/{game_id}/players/{human}", json={"key": "AB"}).status_code == 400
+    assert client.put(f"/api/games/{game_id}/players/{bot}", json={"key": "HUMAN"}).status_code == 400
+    assert client.put(f"/api/games/{game_id}/players/{bot}", json={"key": "NOPE"}).status_code == 400
+    assert client.put(f"/api/games/{game_id}/players/PURPLE", json={"key": "AB"}).status_code == 400
+    assert client.put(f"/api/games/{game_id}/players/{bot}", json={}).status_code == 400
+    assert client.put(f"/api/games/nope/players/{bot}", json={"key": "AB"}).status_code == 404

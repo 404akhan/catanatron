@@ -126,6 +126,8 @@ export type GameState = {
   tiles: PlacedTile[];
   adjacent_tiles: Record<string, Tile[]>;
   bot_colors: Color[];
+  /** Registry key seated at each color, e.g. { BLUE: "FRUGAL" }. */
+  player_keys?: Partial<Record<Color, string>>;
   colors: Color[];
   current_color: Color;
   winning_color: Color | null;

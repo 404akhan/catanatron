@@ -9,6 +9,7 @@ import Button from "@mui/material/Button";
 import Hidden from "./Hidden";
 import PlayerStateBox from "./PlayerStateBox";
 import GamesList from "./GamesList";
+import BotPicker from "./BotPicker";
 import { humanizeActionRecord } from "../utils/promptUtils";
 import { store } from "../store";
 import ACTIONS from "../actions";
@@ -55,6 +56,9 @@ function DrawerContent({ gameState }: { gameState: GameState }) {
     const key = playerKey(gameState, color);
     return (
       <React.Fragment key={color}>
+        {gameState.bot_colors.includes(color) && (
+          <BotPicker gameState={gameState} color={color} />
+        )}
         <PlayerStateBox
           playerState={gameState.player_state}
           playerKey={key}

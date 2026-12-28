@@ -59,6 +59,16 @@ export async function listGames(): Promise<GameSummary[]> {
   return response.data;
 }
 
+/** Seat a different bot at ``color``, mid-game. Returns the new state. */
+export async function setPlayer(gameId: string, color: Color, key: PlayerKey) {
+  const response = await axios.put<GameState>(
+    `${API_URL}/api/games/${resolveGameId(gameId)}/players/${color}`,
+    { key },
+    { params: viewParams() }
+  );
+  return response.data;
+}
+
 export async function getPlayers(): Promise<PlayerEntry[]> {
   const response = await axios.get<PlayerEntry[]>(API_URL + "/api/players");
   return response.data;

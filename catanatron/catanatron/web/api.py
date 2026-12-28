@@ -10,6 +10,7 @@ from catanatron.web.models import (
     list_games,
     record_game_created,
     set_game_alias,
+    set_player_spec,
     upsert_game_state,
 )
 from catanatron.serialization import action_from_json, state_to_json, web_view
@@ -107,7 +108,7 @@ def get_game_endpoint(game_id, state_index):
     if game is None:
         abort(404, description="Resource not found")
 
-    payload = json.dumps(web_view(game, _perspective(game)))
+    payload = json.dumps(_view(game))
     return Response(
         response=payload,
         status=200,
@@ -123,7 +124,7 @@ def post_action_endpoint(game_id):
 
     if game.winning_color() is not None:
         return Response(
-            response=json.dumps(web_view(game, _perspective(game))),
+            response=json.dumps(_view(game)),
             status=200,
             mimetype="application/json",
         )
@@ -142,7 +143,44 @@ def post_action_endpoint(game_id):
         upsert_game_state(game)
 
     return Response(
-        response=json.dumps(web_view(game, _perspective(game))),
+        response=json.dumps(_view(game)),
+        status=200,
+        mimetype="application/json",
+    )
+
+
+@bp.route("/games/<string:game_id>/players/<string:color>", methods=["PUT"])
+def set_player_endpoint(game_id, color):
+    """Swap the bot at a seat, mid-game: body ``{"key": "FRUGAL"}``.
+
+    Only bot seats can be swapped, and only for another bot, so a human seat
+    is never handed to a bot (or the other way round) by accident.
+    """
+    try:
+        seat = Color[color.upper()]
+    except KeyError:
+        abort(400, description=f"unknown color {color!r}")
+    body = request.get_json(silent=True) or {}
+    key = body.get("key")
+    if not isinstance(key, str) or not key:
+        abort(400, description="'key' must be a player key")
+    try:
+        player_class = REGISTRY.lookup(key)
+    except SpecError as error:
+        abort(400, description=str(error))
+    if not player_class.IS_BOT:
+        abort(400, description=f"{key} is not a bot")
+
+    game = get_game_state(game_id)  # aborts 404 for unknown ids
+    current = next((p for p in game.state.players if p.color == seat), None)
+    if current is None:
+        abort(400, description=f"{seat.value} is not seated in this game")
+    if not current.is_bot:
+        abort(400, description=f"{seat.value} is a human seat")
+
+    set_player_spec(game_id, seat, {"key": key.upper(), "params": {}})
+    return Response(
+        response=json.dumps(_view(get_game_state(game_id))),
         status=200,
         mimetype="application/json",
     )
@@ -239,6 +277,15 @@ def mcts_analysis_endpoint(game_id, state_index):
             status=500,
             mimetype="application/json",
         )
+
+
+def _view(game):
+    """The web payload, plus the registry key seated at each color."""
+    view = web_view(game, _perspective(game))
+    view["player_keys"] = {
+        p.color.value: REGISTRY.spec_of(p)["key"] for p in game.state.players
+    }
+    return view
 
 
 def _perspective(game):

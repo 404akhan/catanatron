@@ -13,6 +13,8 @@ const PLAYER_LABELS: Record<string, string> = {
   HUMAN: "You",
   CATANATRON: "Catanatron",
   AB: "AlphaBeta",
+  FRUGAL: "Frugal",
+  TURN: "Turn",
   R: "Random",
   W: "Weighted",
   F: "ValueFn",

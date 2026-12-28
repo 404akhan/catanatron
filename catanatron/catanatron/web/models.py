@@ -190,6 +190,26 @@ def list_games(session_param=None) -> list[dict]:
     return summaries
 
 
+def set_player_spec(game_id: str, color: Color, spec: dict, session_param=None):
+    """Seat a different player at ``color`` from now on. Returns the stored row.
+
+    Players are rebuilt from ``player_specs`` on every request, so this takes
+    effect on the very next action. The game's state and log are untouched.
+    """
+    session = session_param or db.session
+    stored = session.get(StoredGame, resolve_game_id(game_id, session))
+    if stored is None:
+        abort(404)
+    colors = json.loads(stored.head_state)["colors"]
+    if color.value not in colors:
+        abort(400, description=f"{color.value} is not seated in this game")
+    specs = json.loads(stored.player_specs)
+    specs[colors.index(color.value)] = spec
+    stored.player_specs = json.dumps(specs)
+    session.commit()
+    return stored
+
+
 def resolve_game_id(game_id: str, session_param=None) -> str:
     """Map an alias (like ``current``) to its game's uuid; uuids pass through."""
     session = session_param or db.session

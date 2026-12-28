@@ -1,0 +1,37 @@
+.bot-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 0;
+  font-size: 0.8rem;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  span {
+    opacity: 0.75;
+  }
+
+  select {
+    font: inherit;
+    padding: 2px 4px;
+    border-radius: 4px;
+    border: 1px solid #c9b58a;
+    background: #f6ecd2;
+    color: #2b2118;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+
+  .bot-picker-error {
+    color: #c62828;
+    opacity: 1;
+  }
+}
